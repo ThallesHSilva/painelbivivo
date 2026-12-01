@@ -64,7 +64,7 @@ export function productionCategory(row: ProductionRow) {
   if (isMigration(row)) return "Migração";
   if (isFtth(row)) return "Fixa Básica";
   const group = normalizeProduction(row.GRUPO);
-  if (/aparelho|equipamento/.test(group)) return "Aparelhos";
+  if (row.GRUPO === "Móvel - Aparelhos" || row.GRUPO === "Móvel - Trocas") return "Aparelhos";
   if (/office/.test(group)) return "Office";
   if (group === "ti") return "TI";
   if (/vivo tech/.test(group)) return "Vivo Tech";

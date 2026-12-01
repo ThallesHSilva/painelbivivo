@@ -25,7 +25,6 @@ test("commercial groups use exact approved names, excluding similar groups", () 
   for (const GRUPO of [
     "Móvel Altas - Modem",
     "Alta Dados",
-    "Móvel - Trocas",
     "Vivo Travel",
     "Móvel - Migração PP",
     "Fixa Básica PF Ativação Total - Voz | Dados | SVA",
@@ -37,6 +36,24 @@ test("commercial groups use exact approved names, excluding similar groups", () 
     assert.equal(productionCategory(row), "Outros");
     assert.equal(isRenewal(row), false);
   }
+});
+
+test("devices include only Aparelhos and Trocas and aggregate both groups", () => {
+  const rows = [
+    { GRUPO: "Móvel - Aparelhos", "NUMERO ATIVIDADE": "S1", "VALOR UNIT": "1000", QUANTIDADE: "2" },
+    { GRUPO: "Móvel - Trocas", "NUMERO ATIVIDADE": "S1", "VALOR UNIT": "500", QUANTIDADE: "3" },
+    { GRUPO: "Equipamento", "NUMERO ATIVIDADE": "S2", "VALOR UNIT": "9000", QUANTIDADE: "1" },
+    {
+      GRUPO: "Móvel - Aparelhos Extra",
+      "NUMERO ATIVIDADE": "S3",
+      "VALOR UNIT": "9000",
+      QUANTIDADE: "1",
+    },
+  ];
+  const devices = rows.filter((row) => productionCategory(row) === "Aparelhos");
+  assert.equal(devices.length, 2);
+  assert.equal(sumProduction(devices), 3500);
+  assert.equal(orderCount(devices), 1);
 });
 
 test("CSV preserves quoted text, multiline fields, empty cells and escaped quotes", () => {
