@@ -595,22 +595,6 @@ function ProductionPage() {
                       </div>
                     </div>
                   )}
-                  <details className="rounded-lg border border-border px-4 py-3 text-xs text-muted-foreground">
-                    <summary className="cursor-pointer font-medium text-foreground">
-                      Critérios dos indicadores
-                    </summary>
-                    <p className="mt-3 leading-6">
-                      Receita = valor unitário × quantidade. Pedidos são contados por NUMERO
-                      ATIVIDADE, sem duplicar as linhas de produtos. Renovações agrupam os grupos
-                      que contêm “Renovação”, mais a migração exata. Móvel considera somente GRUPO =
-                      “Móvel Altas Totais”; Migração considera somente “Móvel - Migração”; Fixa
-                      Básica considera somente “Fixa Básica Ativação Total - Voz | Dados | SVA”. Os
-                      demais grupos móveis e de ativação fixa ficam em Outros. B2C considera PF OU
-                      PJ = PF e já faz parte dos demais totais. Classificações comerciais devem ser
-                      validadas antes do uso gerencial. Campos de carteira M15/M16/M17 e unidade não
-                      estão disponíveis nesta base.
-                    </p>
-                  </details>
                 </div>
               </div>
               <section className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
