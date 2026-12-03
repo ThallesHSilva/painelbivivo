@@ -84,6 +84,32 @@ export const orderCount = (rows: ProductionRow[]) =>
   new Set(rows.map((row) => row["NUMERO ATIVIDADE"]).filter(Boolean)).size;
 export const sumProduction = (rows: ProductionRow[], measure = revenue) =>
   rows.reduce((total, row) => total + measure(row), 0);
+
+export type ProductionTower = "movel" | "fixa" | "migracao" | "aparelhos" | "total";
+export function rankProduction(rows: ProductionRow[], tower: ProductionTower) {
+  const consultants = new Map<string, { name: string; quantity: number; revenue: number }>();
+  for (const row of rows) {
+    const matches =
+      tower === "total" ||
+      (tower === "movel" && isMobileActivation(row)) ||
+      (tower === "fixa" && isFtth(row)) ||
+      (tower === "migracao" && isMigration(row)) ||
+      (tower === "aparelhos" && productionCategory(row) === "Aparelhos");
+    if (!matches) continue;
+    const name = row["PROPRIETÁRIO DO PEDIDO"]?.trim() || "Não informado";
+    const item = consultants.get(name) ?? { name, quantity: 0, revenue: 0 };
+    item.quantity += quantity(row);
+    item.revenue += revenue(row);
+    consultants.set(name, item);
+  }
+  const byRevenue = tower === "aparelhos" || tower === "total";
+  return [...consultants.values()].sort(
+    (a, b) =>
+      (byRevenue ? b.revenue - a.revenue : b.quantity - a.quantity) ||
+      (byRevenue ? b.quantity - a.quantity : b.revenue - a.revenue) ||
+      a.name.localeCompare(b.name, "pt-BR"),
+  );
+}
 export function groupProduction(
   rows: ProductionRow[],
   key: (row: ProductionRow) => string,

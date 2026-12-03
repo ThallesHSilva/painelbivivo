@@ -17,6 +17,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ProductionRanking } from "@/components/ProductionRanking";
 import { cn } from "@/lib/utils";
 import {
   exportProductionCsv,
@@ -35,6 +36,7 @@ import {
   sumProduction,
   type ProductionData,
   type ProductionRow,
+  type ProductionTower,
 } from "@/lib/production";
 
 export const Route = createFileRoute("/producao")({
@@ -189,6 +191,7 @@ function MetricPanel({
 }
 
 function ProductionPage() {
+  const [rankingTower, setRankingTower] = useState<ProductionTower>("movel");
   const [month, setMonth] = useState(currentMonth);
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -597,6 +600,11 @@ function ProductionPage() {
                   )}
                 </div>
               </div>
+              <ProductionRanking
+                rows={selectedRows}
+                tower={rankingTower}
+                onTowerChange={setRankingTower}
+              />
               <section className="mt-6 overflow-hidden rounded-xl border border-border bg-card">
                 <div className="flex flex-wrap items-center justify-between gap-3 p-5">
                   <div>

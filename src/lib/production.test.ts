@@ -12,8 +12,54 @@ import {
   isRenewal,
   revenue,
   sumProduction,
+  rankProduction,
   type ProductionRow,
 } from "./production.ts";
+
+test("ranking aggregates both measures, uses approved towers and sorts deterministically", () => {
+  const row = (name: string, GRUPO: string, units: string, price: string): ProductionRow => ({
+    "PROPRIETÁRIO DO PEDIDO": name,
+    GRUPO,
+    QUANTIDADE: units,
+    "VALOR UNIT": price,
+  });
+  const rows = [
+    row("Ana", "Móvel Altas Totais", "2", "100"),
+    row("Ana", "Móvel Altas Totais", "3", "10"),
+    row("Bia", "Móvel Altas Totais", "4", "1000"),
+    row("Ana", "Móvel - Migração", "1", "20"),
+    row("Bia", "Móvel - Migração PP", "100", "100"),
+    row("Ana", "Móvel - Aparelhos", "1", "200"),
+    row("Ana", "Móvel - Trocas", "2", "50"),
+    row("Bia", "Equipamento", "10", "1000"),
+    row("Bia", "Fixa Básica Ativação Total - Voz | Dados | SVA", "2", "80"),
+    row("Ana", "Fixa Básica PF Ativação Total - Voz | Dados | SVA", "10", "80"),
+  ];
+  assert.deepEqual(rankProduction(rows, "movel"), [
+    { name: "Ana", quantity: 5, revenue: 230 },
+    { name: "Bia", quantity: 4, revenue: 4000 },
+  ]);
+  assert.deepEqual(rankProduction(rows, "migracao"), [{ name: "Ana", quantity: 1, revenue: 20 }]);
+  assert.deepEqual(rankProduction(rows, "aparelhos"), [{ name: "Ana", quantity: 3, revenue: 300 }]);
+  assert.deepEqual(rankProduction(rows, "fixa"), [{ name: "Bia", quantity: 2, revenue: 160 }]);
+  const total = rankProduction(rows, "total");
+  assert.equal(total[0].name, "Bia");
+  assert.equal(
+    total.reduce((sum, item) => sum + item.revenue, 0),
+    sumProduction(rows),
+  );
+  const filtered = rows.filter((row) => row["PROPRIETÁRIO DO PEDIDO"] === "Ana");
+  assert.equal(rankProduction(filtered, "total").length, 1);
+  assert.deepEqual(rankProduction(filtered, "fixa"), []);
+  assert.deepEqual(rankProduction([], "total"), []);
+  assert.deepEqual(
+    rankProduction(
+      [row("Zé", "Móvel Altas Totais", "1", "10"), row("Ana", "Móvel Altas Totais", "1", "10")],
+      "movel",
+    ).map((row) => row.name),
+    ["Ana", "Zé"],
+  );
+});
 
 test("commercial groups use exact approved names, excluding similar groups", () => {
   assert.equal(productionCategory({ GRUPO: "Móvel Altas Totais" }), "Móvel");
