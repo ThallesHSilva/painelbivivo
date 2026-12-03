@@ -17,6 +17,14 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { productionUnit, PRODUCTION_UNITS } from "@/lib/production-units";
 import { ProductionRanking } from "@/components/ProductionRanking";
 import { cn } from "@/lib/utils";
 import {
@@ -193,6 +201,7 @@ function MetricPanel({
 function ProductionPage() {
   const [rankingTower, setRankingTower] = useState<ProductionTower>("movel");
   const [month, setMonth] = useState(currentMonth);
+  const [unit, setUnit] = useState("all");
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -209,9 +218,13 @@ function ProductionPage() {
     retry: 1,
   });
   const rows = data.data?.rows ?? EMPTY_ROWS;
+  const unitRows = useMemo(
+    () => (unit === "all" ? rows : rows.filter((row) => productionUnit(row.EQUIPE ?? "") === unit)),
+    [rows, unit],
+  );
   const options = useMemo(() => {
     const values = (key: string) =>
-      [...new Set(rows.map((row) => row[key] || "Não informado"))].sort((a, b) =>
+      [...new Set(unitRows.map((row) => row[key] || "Não informado"))].sort((a, b) =>
         a.localeCompare(b, "pt-BR"),
       );
     return {
@@ -219,17 +232,17 @@ function ProductionPage() {
       consultant: values("PROPRIETÁRIO DO PEDIDO"),
       status: values("FILA"),
     };
-  }, [rows]);
+  }, [unitRows]);
   const selectedRows = useMemo(
     () =>
-      rows.filter(
+      unitRows.filter(
         (row) =>
           (!filters.team.length || filters.team.includes(row.EQUIPE || "Não informado")) &&
           (!filters.consultant.length ||
             filters.consultant.includes(row["PROPRIETÁRIO DO PEDIDO"] || "Não informado")) &&
           (!filters.status.length || filters.status.includes(row.FILA || "Não informado")),
       ),
-    [rows, filters],
+    [unitRows, filters],
   );
   const summary = useMemo(() => {
     const devices = selectedRows.filter((row) => productionCategory(row) === "Aparelhos");
@@ -291,6 +304,7 @@ function ProductionPage() {
     setPage(0);
   };
   const reset = () => {
+    setUnit("all");
     setFilters({ team: [], consultant: [], status: [] });
     setSearch("");
     setPage(0);
@@ -340,6 +354,29 @@ function ProductionPage() {
                 }
               }}
             />
+            <Select
+              value={unit}
+              onValueChange={(value) => {
+                setUnit(value);
+                setFilters(INITIAL_FILTERS);
+                setPage(0);
+              }}
+            >
+              <SelectTrigger aria-label="Unidade" className="w-44">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as unidades</SelectItem>
+                {PRODUCTION_UNITS.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {value}
+                  </SelectItem>
+                ))}
+                {rows.some((row) => productionUnit(row.EQUIPE ?? "") === "Não mapeada") && (
+                  <SelectItem value="Não mapeada">Não mapeada</SelectItem>
+                )}
+              </SelectContent>
+            </Select>
             <Button
               variant="outline"
               aria-label="Atualizar produção"
