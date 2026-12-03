@@ -339,14 +339,14 @@ function ProductionPage() {
               {period} <span className="px-1.5">·</span> Por data de ativação
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <Input
               type="month"
               aria-label="Mês de ativação"
               value={month}
               min="2000-01"
               max="2099-12"
-              className="w-44"
+              className="w-[calc(50%-0.25rem)] sm:w-44"
               onChange={(e) => {
                 if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(e.target.value)) {
                   setMonth(e.target.value);
@@ -362,7 +362,7 @@ function ProductionPage() {
                 setPage(0);
               }}
             >
-              <SelectTrigger aria-label="Unidade" className="w-44">
+              <SelectTrigger aria-label="Unidade" className="w-[calc(50%-0.25rem)] sm:w-44">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
