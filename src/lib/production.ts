@@ -51,8 +51,8 @@ export function productionNumber(value: string): number {
   if (!Number.isFinite(result)) throw new Error("Valor numérico inválido na produção.");
   return result;
 }
-export const revenue = (row: ProductionRow) =>
-  productionNumber(row["VALOR UNIT"]) * productionNumber(row.QUANTIDADE);
+// The source already includes quantity in VALOR UNIT; sum each row once.
+export const revenue = (row: ProductionRow) => productionNumber(row["VALOR UNIT"]);
 export const quantity = (row: ProductionRow) => productionNumber(row.QUANTIDADE);
 export const money = (value: number) =>
   value.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
