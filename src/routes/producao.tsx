@@ -6,6 +6,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Filter,
   RefreshCw,
   Search,
@@ -17,13 +18,7 @@ import { DashboardLayout } from "@/layouts/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { productionUnit, PRODUCTION_UNITS } from "@/lib/production-units";
 import { ProductionRanking } from "@/components/ProductionRanking";
 import { cn } from "@/lib/utils";
@@ -202,7 +197,7 @@ function MetricPanel({
 function ProductionPage() {
   const [rankingTower, setRankingTower] = useState<ProductionTower>("movel");
   const [month, setMonth] = useState(currentMonth);
-  const [unit, setUnit] = useState("all");
+  const [units, setUnits] = useState<string[]>([]);
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -220,8 +215,9 @@ function ProductionPage() {
   });
   const rows = data.data?.rows ?? EMPTY_ROWS;
   const unitRows = useMemo(
-    () => (unit === "all" ? rows : rows.filter((row) => productionUnit(row.EQUIPE ?? "") === unit)),
-    [rows, unit],
+    () =>
+      !units.length ? rows : rows.filter((row) => units.includes(productionUnit(row.EQUIPE ?? ""))),
+    [rows, units],
   );
   const options = useMemo(() => {
     const values = (key: string) =>
@@ -305,7 +301,7 @@ function ProductionPage() {
     setPage(0);
   };
   const reset = () => {
-    setUnit("all");
+    setUnits([]);
     setFilters({ team: [], consultant: [], status: [] });
     setSearch("");
     setPage(0);
@@ -355,29 +351,61 @@ function ProductionPage() {
                 }
               }}
             />
-            <Select
-              value={unit}
-              onValueChange={(value) => {
-                setUnit(value);
-                setFilters(INITIAL_FILTERS);
-                setPage(0);
-              }}
-            >
-              <SelectTrigger aria-label="Unidade" className="w-[calc(50%-0.25rem)] sm:w-44">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Todas as unidades</SelectItem>
-                {PRODUCTION_UNITS.map((value) => (
-                  <SelectItem key={value} value={value}>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  aria-label="Unidade"
+                  className="w-[calc(50%-0.25rem)] justify-between sm:w-44"
+                >
+                  <span className="truncate">
+                    {!units.length
+                      ? "Todas as unidades"
+                      : units.length === 1
+                        ? units[0]
+                        : `${units.length} unidades`}
+                  </span>
+                  <ChevronDown className="size-4 shrink-0 opacity-50" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="end" aria-label="Selecionar unidades" className="w-64 p-2">
+                <p className="px-2 py-2 text-xs font-medium text-muted-foreground">
+                  Selecione uma ou mais unidades
+                </p>
+                {[
+                  "Todas as unidades",
+                  ...PRODUCTION_UNITS,
+                  ...(rows.some((row) => productionUnit(row.EQUIPE ?? "") === "Não mapeada")
+                    ? ["Não mapeada"]
+                    : []),
+                ].map((value) => (
+                  <label
+                    key={value}
+                    className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 text-sm hover:bg-muted"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-4 accent-primary"
+                      checked={
+                        value === "Todas as unidades" ? !units.length : units.includes(value)
+                      }
+                      onChange={() => {
+                        setUnits((current) =>
+                          value === "Todas as unidades"
+                            ? []
+                            : current.includes(value)
+                              ? current.filter((unit) => unit !== value)
+                              : [...current, value],
+                        );
+                        setFilters(INITIAL_FILTERS);
+                        setPage(0);
+                      }}
+                    />
                     {value}
-                  </SelectItem>
+                  </label>
                 ))}
-                {rows.some((row) => productionUnit(row.EQUIPE ?? "") === "Não mapeada") && (
-                  <SelectItem value="Não mapeada">Não mapeada</SelectItem>
-                )}
-              </SelectContent>
-            </Select>
+              </PopoverContent>
+            </Popover>
             <Button
               variant="outline"
               aria-label="Atualizar produção"
