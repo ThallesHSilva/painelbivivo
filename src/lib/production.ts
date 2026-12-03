@@ -64,7 +64,7 @@ export function productionCategory(row: ProductionRow) {
   if (isMigration(row)) return "Migração";
   if (isFtth(row)) return "Fixa Básica";
   const group = normalizeProduction(row.GRUPO);
-  if (row.GRUPO === "Móvel - Aparelhos" || row.GRUPO === "Móvel - Trocas") return "Aparelhos";
+  if (isDevice(row)) return "Aparelhos";
   if (/office/.test(group)) return "Office";
   if (group === "ti") return "TI";
   if (/vivo tech/.test(group)) return "Vivo Tech";
@@ -76,6 +76,9 @@ export function productionCategory(row: ProductionRow) {
 }
 export const isRenewal = (row: ProductionRow) =>
   /renovacao/.test(normalizeProduction(row.GRUPO)) || isMigration(row);
+export const isDevice = (row: ProductionRow) =>
+  row.GRUPO === "Móvel - Aparelhos" || row.GRUPO === "Móvel - Trocas";
+export const isServiceRevenue = (row: ProductionRow) => !isDevice(row);
 export const isMigration = (row: ProductionRow) => row.GRUPO === "Móvel - Migração";
 export const isFtth = (row: ProductionRow) =>
   row.GRUPO === "Fixa Básica Ativação Total - Voz | Dados | SVA";
@@ -90,7 +93,7 @@ export function rankProduction(rows: ProductionRow[], tower: ProductionTower) {
   const consultants = new Map<string, { name: string; quantity: number; revenue: number }>();
   for (const row of rows) {
     const matches =
-      tower === "total" ||
+      (tower === "total" && isServiceRevenue(row)) ||
       (tower === "movel" && isMobileActivation(row)) ||
       (tower === "fixa" && isFtth(row)) ||
       (tower === "migracao" && isMigration(row)) ||

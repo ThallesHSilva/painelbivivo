@@ -35,6 +35,7 @@ import {
   isMobileActivation,
   isMigration,
   isRenewal,
+  isServiceRevenue,
   money,
   normalizeProduction,
   orderCount,
@@ -246,10 +247,9 @@ function ProductionPage() {
   );
   const summary = useMemo(() => {
     const devices = selectedRows.filter((row) => productionCategory(row) === "Aparelhos");
+    const serviceRevenue = sumProduction(selectedRows.filter(isServiceRevenue));
     const renewals = selectedRows.filter(isRenewal);
-    const sales = selectedRows.filter(
-      (row) => !isRenewal(row) && productionCategory(row) !== "Aparelhos",
-    );
+    const sales = selectedRows.filter((row) => !isRenewal(row) && isServiceRevenue(row));
     const b2c = selectedRows.filter((row) => row["PF OU PJ"].toUpperCase() === "PF");
     const byCategory = (records: ProductionRow[], category: string) =>
       sumProduction(records.filter((row) => productionCategory(row) === category));
@@ -257,6 +257,7 @@ function ProductionPage() {
       groupProduction(records, (row) => row["PROPRIETÁRIO DO PEDIDO"], measure)[0];
     return {
       devices,
+      serviceRevenue,
       renewals,
       sales,
       b2c,
@@ -512,13 +513,13 @@ function ProductionPage() {
                     className="grid grid-cols-2 gap-y-5 rounded-xl border border-border bg-card px-5 py-5 xl:grid-cols-4"
                   >
                     {[
-                      ["Valor total dos produtos", money(sumProduction(selectedRows))],
+                      ["Valor total dos produtos", money(summary.serviceRevenue)],
                       ["Pedidos únicos", integer(orderCount(selectedRows))],
                       ["Quantidade de produtos", integer(sumProduction(selectedRows, quantity))],
                       [
                         "Ticket médio por pedido",
                         orderCount(selectedRows)
-                          ? money(sumProduction(selectedRows) / orderCount(selectedRows))
+                          ? money(summary.serviceRevenue / orderCount(selectedRows))
                           : "—",
                       ],
                     ].map(([label, value]) => (

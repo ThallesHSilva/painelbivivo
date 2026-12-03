@@ -10,6 +10,7 @@ import {
   isMigration,
   isFtth,
   isRenewal,
+  isServiceRevenue,
   revenue,
   sumProduction,
   rankProduction,
@@ -46,7 +47,15 @@ test("ranking aggregates both measures, uses approved towers and sorts determini
   assert.equal(total[0].name, "Bia");
   assert.equal(
     total.reduce((sum, item) => sum + item.revenue, 0),
-    sumProduction(rows),
+    sumProduction(rows.filter(isServiceRevenue)),
+  );
+  assert.equal(
+    total.reduce((sum, item) => sum + item.revenue, 0),
+    2390,
+  );
+  assert.deepEqual(
+    rankProduction([row("Só aparelhos", "Móvel - Aparelhos", "2", "999")], "total"),
+    [],
   );
   const filtered = rows.filter((row) => row["PROPRIETÁRIO DO PEDIDO"] === "Ana");
   assert.equal(rankProduction(filtered, "total").length, 1);
