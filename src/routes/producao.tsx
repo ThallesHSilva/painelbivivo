@@ -417,6 +417,12 @@ function ProductionPage() {
                   </div>
                   <div className={cn("space-y-3", !filtersOpen && "hidden lg:block")}>
                     <FilterList
+                      title="Status"
+                      values={options.status}
+                      selected={filters.status}
+                      onChange={(v) => setFilter("status", v)}
+                    />
+                    <FilterList
                       title="Equipe"
                       values={options.team}
                       selected={filters.team}
@@ -427,12 +433,6 @@ function ProductionPage() {
                       values={options.consultant}
                       selected={filters.consultant}
                       onChange={(v) => setFilter("consultant", v)}
-                    />
-                    <FilterList
-                      title="Status"
-                      values={options.status}
-                      selected={filters.status}
-                      onChange={(v) => setFilter("status", v)}
                     />
                     <p className="px-1 text-xs leading-5 text-muted-foreground">
                       O período considera a data de ativação. Sem filtro por última atualização.
