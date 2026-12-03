@@ -1,4 +1,8 @@
 # Logs
+# Python bytecode caches
+__pycache__/
+*.py[cod]
+
 logs
 *.log
 npm-debug.log*
