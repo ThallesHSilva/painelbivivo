@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Trophy } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   integer,
   money,
@@ -31,7 +32,6 @@ export function ProductionRanking({
   const ranking = useMemo(() => rankProduction(rows, tower), [rows, tower]);
   const byRevenue = tower === "aparelhos" || tower === "total";
   const visible = showAll ? ranking : ranking.slice(0, 10);
-  const max = Math.max(1, ...ranking.map((item) => (byRevenue ? item.revenue : item.quantity)));
   const totals = ranking.reduce(
     (sum, item) => ({
       quantity: sum.quantity + item.quantity,
@@ -39,6 +39,12 @@ export function ProductionRanking({
     }),
     { quantity: 0, revenue: 0 },
   );
+  const productionTotal = byRevenue ? totals.revenue : totals.quantity;
+  const podium = [
+    "border-amber-500/50 bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
+    "border-slate-400/60 bg-slate-100 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300",
+    "border-orange-700/40 bg-orange-100 text-orange-800 dark:bg-orange-700/20 dark:text-orange-300",
+  ];
   return (
     <section
       aria-labelledby="production-ranking-title"
@@ -53,6 +59,7 @@ export function ProductionRanking({
           <p className="mt-1 text-xs text-muted-foreground">
             {integer(ranking.length)} consultores no recorte · Por{" "}
             {byRevenue ? "receita" : "quantidade"}, do maior para o menor
+            {" · Barras e percentuais sobre o total filtrado"}
           </p>
         </div>
         {ranking.length > 10 && (
@@ -118,30 +125,54 @@ export function ProductionRanking({
                 </tr>
               </thead>
               <tbody>
-                {visible.map((item, index) => (
-                  <tr key={item.name} className="border-t border-border hover:bg-muted/50">
-                    <td className="px-2 py-3 align-top font-semibold tabular-nums text-muted-foreground sm:px-5">
-                      {String(index + 1).padStart(2, "0")}
-                    </td>
-                    <th scope="row" className="px-2 py-3 text-left font-medium sm:px-3">
-                      <span className="block break-words">{item.name}</span>
-                      <div aria-hidden="true" className="mt-2 h-1 max-w-80 rounded-full bg-muted">
-                        <div
-                          className="h-full rounded-full bg-primary/65"
-                          style={{
-                            width: `${(Math.max(0, byRevenue ? item.revenue : item.quantity) / max) * 100}%`,
-                          }}
-                        />
-                      </div>
-                    </th>
-                    <td className="px-2 py-3 text-right align-top tabular-nums sm:px-4">
-                      {integer(item.quantity)}
-                    </td>
-                    <td className="px-2 py-3 text-right align-top font-medium tabular-nums sm:whitespace-nowrap sm:px-5">
-                      {money(item.revenue)}
-                    </td>
-                  </tr>
-                ))}
+                {visible.map((item, index) => {
+                  const share =
+                    productionTotal > 0
+                      ? ((byRevenue ? item.revenue : item.quantity) / productionTotal) * 100
+                      : 0;
+                  const percent = `${share.toLocaleString("pt-BR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })}%`;
+                  return (
+                    <tr key={item.name} className="border-t border-border hover:bg-muted/50">
+                      <td className="px-2 py-3 align-top font-semibold tabular-nums text-muted-foreground sm:px-5">
+                        <span
+                          aria-label={`${index + 1}º lugar${index < 3 ? [" · Ouro", " · Prata", " · Bronze"][index] : ""}`}
+                          className={cn(
+                            "inline-flex size-7 items-center justify-center rounded-full border text-xs sm:size-8",
+                            index < 3 ? podium[index] : "border-transparent",
+                          )}
+                        >
+                          {index + 1}º
+                        </span>
+                      </td>
+                      <th scope="row" className="px-2 py-3 text-left font-medium sm:px-3">
+                        <span className="block break-words">{item.name}</span>
+                        <div className="mt-2 flex max-w-80 items-center gap-2">
+                          <div
+                            aria-hidden="true"
+                            className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
+                          >
+                            <div
+                              className="h-full rounded-full bg-primary/65"
+                              style={{ width: `${Math.min(100, Math.max(0, share))}%` }}
+                            />
+                          </div>
+                          <span
+                            aria-label={`${percent} do total ${byRevenue ? "de receita" : "de quantidade"} filtrado`}
+                            className="shrink-0 text-[11px] font-medium tabular-nums text-muted-foreground"
+                          >
+                            {percent}
+                          </span>
+                        </div>
+                      </th>
+                      <td className="px-2 py-3 text-right align-top tabular-nums sm:px-4">
+                        {integer(item.quantity)}
+                      </td>
+                      <td className="px-2 py-3 text-right align-top font-medium tabular-nums sm:whitespace-nowrap sm:px-5">
+                        {money(item.revenue)}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {!ranking.length && (
                   <tr>
                     <td colSpan={4} className="px-5 py-10 text-center text-muted-foreground">
