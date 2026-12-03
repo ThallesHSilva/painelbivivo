@@ -47,11 +47,11 @@ test("ranking aggregates both measures, uses approved towers and sorts determini
   assert.equal(total[0].name, "Bia");
   assert.equal(
     total.reduce((sum, item) => sum + item.revenue, 0),
-    sumProduction(rows.filter(isServiceRevenue)),
+    sumProduction(rows.filter((row) => isServiceRevenue(row) && !isRenewal(row))),
   );
   assert.equal(
     total.reduce((sum, item) => sum + item.revenue, 0),
-    2390,
+    2370,
   );
   assert.deepEqual(
     rankProduction([row("Só aparelhos", "Móvel - Aparelhos", "2", "999")], "total"),
@@ -68,6 +68,40 @@ test("ranking aggregates both measures, uses approved towers and sorts determini
     ).map((row) => row.name),
     ["Ana", "Zé"],
   );
+});
+
+test("total revenue ranking excludes renewals, migrations and devices while preserving their towers", () => {
+  const rows = [
+    {
+      "PROPRIETÁRIO DO PEDIDO": "Ana",
+      GRUPO: "Móvel Altas Totais",
+      QUANTIDADE: "2",
+      "VALOR UNIT": "100",
+    },
+    {
+      "PROPRIETÁRIO DO PEDIDO": "Ana",
+      GRUPO: "Fixa Renovação",
+      QUANTIDADE: "3",
+      "VALOR UNIT": "900",
+    },
+    {
+      "PROPRIETÁRIO DO PEDIDO": "Bia",
+      GRUPO: "Móvel - Migração",
+      QUANTIDADE: "4",
+      "VALOR UNIT": "800",
+    },
+    {
+      "PROPRIETÁRIO DO PEDIDO": "Bia",
+      GRUPO: "Móvel - Aparelhos",
+      QUANTIDADE: "1",
+      "VALOR UNIT": "2000",
+    },
+  ];
+  assert.deepEqual(rankProduction(rows, "total"), [{ name: "Ana", quantity: 2, revenue: 100 }]);
+  assert.deepEqual(rankProduction(rows, "migracao"), [{ name: "Bia", quantity: 4, revenue: 800 }]);
+  assert.deepEqual(rankProduction(rows, "aparelhos"), [
+    { name: "Bia", quantity: 1, revenue: 2000 },
+  ]);
 });
 
 test("commercial groups use exact approved names, excluding similar groups", () => {

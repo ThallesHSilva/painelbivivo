@@ -93,7 +93,7 @@ export function rankProduction(rows: ProductionRow[], tower: ProductionTower) {
   const consultants = new Map<string, { name: string; quantity: number; revenue: number }>();
   for (const row of rows) {
     const matches =
-      (tower === "total" && isServiceRevenue(row)) ||
+      (tower === "total" && isServiceRevenue(row) && !isRenewal(row)) ||
       (tower === "movel" && isMobileActivation(row)) ||
       (tower === "fixa" && isFtth(row)) ||
       (tower === "migracao" && isMigration(row)) ||
