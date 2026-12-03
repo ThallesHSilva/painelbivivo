@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Trophy } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Maximize, Minimize, Trophy } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -29,6 +29,34 @@ export function ProductionRanking({
   onTowerChange: (tower: ProductionTower) => void;
 }) {
   const [showAll, setShowAll] = useState(false);
+  const containerRef = useRef<HTMLElement>(null);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenError, setFullscreenError] = useState("");
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === containerRef.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  useEffect(() => {
+    if (!fullscreen) return;
+    const timer = window.setInterval(() => {
+      const index = TOWERS.findIndex((item) => item.id === tower);
+      onTowerChange(TOWERS[(index + 1) % TOWERS.length].id);
+      setShowAll(false);
+    }, 15_000);
+    return () => window.clearInterval(timer);
+  }, [fullscreen, tower, onTowerChange]);
+  const toggleFullscreen = async () => {
+    setFullscreenError("");
+    try {
+      if (document.fullscreenElement === containerRef.current) await document.exitFullscreen();
+      else if (containerRef.current?.requestFullscreen)
+        await containerRef.current.requestFullscreen();
+      else setFullscreenError("Tela cheia indisponível neste navegador.");
+    } catch {
+      setFullscreenError("Não foi possível abrir a tela cheia. Tente novamente.");
+    }
+  };
   const ranking = useMemo(() => rankProduction(rows, tower), [rows, tower]);
   const byRevenue = tower === "aparelhos" || tower === "total";
   const visible = showAll ? ranking : ranking.slice(0, 10);
@@ -47,8 +75,12 @@ export function ProductionRanking({
   ];
   return (
     <section
+      ref={containerRef}
       aria-labelledby="production-ranking-title"
-      className="mt-6 overflow-hidden rounded-xl border border-border bg-card"
+      className={cn(
+        "mt-6 overflow-hidden rounded-xl border border-border bg-card",
+        fullscreen && "!m-0 h-screen w-screen overflow-y-auto rounded-none p-2 sm:p-6",
+      )}
     >
       <header className="flex flex-wrap items-center justify-between gap-3 px-5 pb-4 pt-5">
         <div>
@@ -62,12 +94,35 @@ export function ProductionRanking({
             {" · Barras e percentuais sobre o total filtrado"}
           </p>
         </div>
-        {ranking.length > 10 && (
-          <Button variant="outline" size="sm" onClick={() => setShowAll(!showAll)}>
-            {showAll ? "Ver os 10 primeiros" : `Ver todos (${ranking.length})`}
+        <div className="flex flex-wrap items-center gap-2">
+          {fullscreen && (
+            <span role="status" className="text-xs text-muted-foreground">
+              Alternância a cada 15 s · Esc para sair
+            </span>
+          )}
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void toggleFullscreen()}
+            aria-label={
+              fullscreen ? "Sair da tela cheia do ranking" : "Abrir ranking em tela cheia"
+            }
+          >
+            {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+            {fullscreen ? "Sair da tela cheia" : "Tela cheia"}
           </Button>
-        )}
+          {ranking.length > 10 && (
+            <Button variant="outline" size="sm" onClick={() => setShowAll(!showAll)}>
+              {showAll ? "Ver os 10 primeiros" : `Ver todos (${ranking.length})`}
+            </Button>
+          )}
+        </div>
       </header>
+      {fullscreenError && (
+        <p role="alert" className="px-5 pb-3 text-sm text-destructive">
+          {fullscreenError}
+        </p>
+      )}
       <Tabs
         value={tower}
         onValueChange={(value) => {
