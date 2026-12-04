@@ -13,9 +13,12 @@ export const Route = createFileRoute("/api/producao")({
         if (!/^20\d{2}-(0[1-9]|1[0-2])$/.test(month))
           return Response.json({ message: "Mês inválido." }, { status: 400 });
         try {
-          return Response.json(await loadProduction(month), {
-            headers: { "Cache-Control": "no-store" },
-          });
+          return Response.json(
+            await loadProduction(month, new URL(request.url).searchParams.get("refresh") === "1"),
+            {
+              headers: { "Cache-Control": "no-store" },
+            },
+          );
         } catch (error) {
           return Response.json(
             {

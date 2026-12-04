@@ -12,9 +12,9 @@ export function currentProductionMonth() {
   return `${parts.find((part) => part.type === "year")!.value}-${parts.find((part) => part.type === "month")!.value}`;
 }
 
-export function loadProduction(month: string): Promise<ProductionData> {
+export function loadProduction(month: string, refresh = false): Promise<ProductionData> {
   const existing = cache.get(month);
-  if (existing && existing.expires > Date.now()) return existing.data;
+  if (!refresh && existing && existing.expires > Date.now()) return existing.data;
   const data = fetchProduction(month).catch((error) => {
     cache.delete(month);
     throw error;

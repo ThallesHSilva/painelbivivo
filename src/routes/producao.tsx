@@ -197,20 +197,25 @@ function MetricPanel({
 function ProductionPage() {
   const [rankingTower, setRankingTower] = useState<ProductionTower>("movel");
   const [month, setMonth] = useState(currentMonth);
+  const [monthRevision, setMonthRevision] = useState(0);
   const [units, setUnits] = useState<string[]>([]);
   const [filters, setFilters] = useState<Filters>(INITIAL_FILTERS);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const data = useQuery<ProductionData>({
-    queryKey: ["production", month],
+    queryKey: ["production", month, monthRevision],
     queryFn: async () => {
-      const response = await fetch(`/api/producao?month=${month}`);
+      const response = await fetch(`/api/producao?month=${month}&refresh=1`);
       const body = await response.json();
       if (!response.ok) throw new Error(body.message ?? "Não foi possível consultar a produção.");
       return body;
     },
-    staleTime: 60_000,
+    staleTime: 60 * 60_000,
+    refetchInterval: 60 * 60_000,
+    refetchIntervalInBackground: true,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     retry: 1,
   });
   const rows = data.data?.rows ?? EMPTY_ROWS;
@@ -347,6 +352,7 @@ function ProductionPage() {
               onChange={(e) => {
                 if (/^20\d{2}-(0[1-9]|1[0-2])$/.test(e.target.value)) {
                   setMonth(e.target.value);
+                  setMonthRevision((revision) => revision + 1);
                   setPage(0);
                 }
               }}
